@@ -1,0 +1,31 @@
+import pandas as pd
+
+data = {
+    "Prompt_ID": ["P101", "P102"],
+    "Task": ["Explain photosynthesis", "Write a formal email"],
+    "Weak_Prompt": ["Explain photosynthesis", "Write email"],
+    "Improved_Prompt": [
+        "Act as a teacher. You are explaining photosynthesis to a college student. Explain in 100 words with bullet points and example.",
+        "Act as a manager. You are writing to a college student. Draft a formal email in 100 words in table format."
+    ]
+}
+df = pd.DataFrame(data)
+
+def evaluate_prompt(prompt):
+    text = prompt.lower()
+    features = {
+        "Role": any(w in text for w in ["act as", "you are"]),
+        "Context": any(w in text for w in ["student", "manager", "college", "project", "report"]),
+        "Clear task": any(w in text for w in ["explain", "draft", "review", "summarize", "compare"]),
+        "Constraints": any(w in text for w in ["words", "bullet", "under", "three", "five"]),
+        "Output format": any(w in text for w in ["table", "subject", "bullet points", "example"])
+    }
+    return sum(features.values()), features
+
+for _, row in df.iterrows():
+    weak_score, _ = evaluate_prompt(row["Weak_Prompt"])
+    improved_score, features = evaluate_prompt(row["Improved_Prompt"])
+    print(f"\nPrompt ID: {row['Prompt_ID']} | Task: {row['Task']}")
+    print(f"Weak prompt score     : {weak_score}/5")
+    print(f"Improved prompt score : {improved_score}/5")
+    print("Satisfied features    :", ", ".join(k for k, v in features.items() if v))
