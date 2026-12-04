@@ -1,0 +1,48 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import io
+df = pd.read_csv(io.StringIO(csv_data))
+
+print("----- ORIGINAL DATASET -----")
+print(df.head())
+print("\nDataset Shape:", df.shape)
+print("\n----- MISSING VALUES -----")
+print(df.isnull().sum())
+print("\nDuplicate Records:", df.duplicated().sum())
+num_cols = df.select_dtypes(include=np.number).columns
+for col in num_cols:
+    df[col] = df[col].fillna(df[col].median())
+# Fill missing categorical with mode
+cat_cols = df.select_dtypes(include="object").columns
+for col in cat_cols:
+    df[col] = df[col].fillna(df[col].mode()[0])
+df.drop_duplicates(inplace=True)
+df["Average_Score"] = df[["Assignment_Score", "Exam_Score"]].mean(axis=1)
+df["Performance"] = pd.cut(df["Average_Score"],
+    bins=[-1, 50, 70, 85, 100],
+    labels=["Needs Improvement", "Average", "Good", "Excellent"])
+print("\n----- CLEANED DATASET -----")
+print(df.head(10))
+print("\n----- DEPARTMENT-WISE AVERAGE -----")
+print(df.groupby("Department")["Exam_Score"].mean().round(2))
+print("\n----- PERFORMANCE DISTRIBUTION -----")
+print(df["Performance"].value_counts())
+
+# Graph 1
+plt.figure(figsize=(8, 5))
+df.groupby("Department")["Exam_Score"].mean().plot(kind="bar", color="skyblue", edgecolor="black")
+plt.title("Department-wise Average Exam Score")
+plt.ylabel("Average Exam Score")
+plt.grid(axis="y", linestyle="--", alpha=0.5)
+plt.tight_layout()
+plt.show()
+
+# Graph 2
+plt.figure(figsize=(8, 5))
+df["Performance"].value_counts().plot(kind="bar", color="orange", edgecolor="black")
+plt.title("Student Performance Distribution")
+plt.ylabel("Number of Students")
+plt.grid(axis="y", linestyle="--", alpha=0.5)
+plt.tight_layout()
+plt.show()
